@@ -1,0 +1,99 @@
+local Frame = script.Parent
+local Play = Frame.Play
+local TeamViewer = Frame.TeamViewer
+local TeamTab = Frame.CullBounds.TeamsTab
+local Team1 = TeamTab.Team1
+local Team2 = TeamTab.Team2
+local Team3 = TeamTab.Team3
+local rankTest = TeamTab.RankTest
+
+local TService = game:GetService("TweenService")
+local TInfo = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+
+local TeamTweenIn = TService:Create(TeamTab, TInfo, {Position = UDim2.new(0.028, 0,0.03, 0)})
+local TeamTweenOut = TService:Create(TeamTab, TInfo, {Position = UDim2.new(-0.983, 0,0.027, 0)})
+
+local player = game:GetService("Players").LocalPlayer
+local playerTeam
+
+local checkRank = game:GetService("ReplicatedStorage").CheckRank
+local Perms
+
+local function updateButtons()
+	Play.Text = "Play as".. " ".. playerTeam.Name
+	for i = 1, #game.Teams:GetTeams() do
+		if player.Team == playerTeam then
+			for _, v in pairs(TeamTab:GetChildren()) do
+				if string.find(v.Name, "Team", 1, true) then
+					local flag = v:FindFirstChildWhichIsA("BoolValue")
+					if flag and flag.Value == true then
+						flag.Value = false
+						v.Text = string.gsub(v.Text, "%(Selected%)", "")
+					end
+				end
+			end
+			(TeamTab["Team".. string.sub(playerTeam.Name, -1)]).Text = "Team ".. string.sub(playerTeam.Name, -1).. "(Selected)"
+			(TeamTab["Team".. string.sub(playerTeam.Name, -1)]):FindFirstChildWhichIsA("BoolValue").Value = true
+		end
+	end
+end
+
+local function switchTeams(team : Team)
+	player.Team = team
+	playerTeam = team
+	updateButtons()
+end
+
+local function checkPerms()
+	if player.leaderstats then
+		if player.leaderstats:FindFirstChild("Rank") then
+			checkRank:FireServer(player.leaderstats:FindFirstChild("Rank").Value)
+		end
+	end
+	task.wait(.1)
+	if Perms then return true end
+end
+
+checkRank.OnClientEvent:Connect(function(Rank)
+	if Rank >= 2 then
+		Perms = true
+	end
+end)
+
+TeamViewer.MouseButton1Up:Connect(function()
+	local TeamVisible = TeamTab.Visible
+	if TeamTab.Visible then
+		TeamTweenOut:Play()
+		task.wait(.6)
+		TeamTab.Visible = false
+	else
+		TeamTab.Visible = true
+		TeamTweenIn:Play()
+	end
+end)
+
+player.leaderstats.Rank.Changed:Connect(function()
+	checkPerms()
+end)
+
+Team1.MouseButton1Up:Connect(function()
+	switchTeams(game.Teams["Team 1"])
+end)
+Team2.MouseButton1Up:Connect(function()
+	if perms == false and not nil then return elseif perms == nil then if checkPerms() then switchTeams(game.Teams["Team 2"]) end end
+end)
+Team3.MouseButton1Up:Connect(function()
+	switchTeams(game.Teams["Team 3"])
+end)
+Play.MouseButton1Up:Connect(function()
+	if player.Team == nil then return end
+	script.Parent.Visible = not script.Parent.Visible
+end)
+
+TeamTab.Test.MouseButton1Up:Connect(function()
+	player.leaderstats.Rank.Value = 255
+end)
+
+rankTest.MouseButton1Up:Connect(function()
+	game:GetService("ReplicatedStorage").RankTest:FireServer()
+end)
